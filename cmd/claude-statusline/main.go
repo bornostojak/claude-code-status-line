@@ -13,6 +13,8 @@ import (
 )
 
 var debugMode bool
+var showSevenDay bool
+var showDir bool
 var rawStdin string
 
 func readStdin(ch chan<- *model.Input) {
@@ -41,6 +43,12 @@ func main() {
 		if arg == "--debug" {
 			debugMode = true
 		}
+		if arg == "--seven-day" {
+			showSevenDay = true
+		}
+		if arg == "--dir" {
+			showDir = true
+		}
 	}
 
 	stdinCh := make(chan *model.Input, 1)
@@ -60,6 +68,8 @@ func main() {
 	var renderData render.RenderData
 	renderData.Input = input
 	renderData.Cache = cachedData
+	renderData.ShowSevenDay = showSevenDay
+	renderData.ShowDir = showDir
 
 	apiData, rawAPIResponse := api.FetchUsage()
 	if apiData != nil {

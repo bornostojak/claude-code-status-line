@@ -9,8 +9,10 @@ import (
 )
 
 type RenderData struct {
-	Input *model.Input
-	Cache *model.CacheData
+	Input        *model.Input
+	Cache        *model.CacheData
+	ShowSevenDay bool
+	ShowDir      bool
 }
 
 func StatusLine(data *RenderData) string {
@@ -28,7 +30,10 @@ func StatusLine(data *RenderData) string {
 	}
 
 	if input.ContextWindow == nil {
-		return fmt.Sprintf("%s%s[%s]%s %s%s%s — initialising...", Dim, Reset, dir, Reset, Dim, modelName, Reset)
+		if data.ShowDir {
+			return fmt.Sprintf("%s[%s]%s %s%s%s — initialising...", Dim, Reset, dir, Reset, Dim, modelName, Reset)
+		}
+		return fmt.Sprintf("%s%s%s — initialising...", Dim, modelName, Reset)
 	}
 
 	ctx := input.ContextWindow
@@ -57,32 +62,45 @@ func StatusLine(data *RenderData) string {
 			fiveHourStr = fmt.Sprintf("%s5h:[%s] %d%%(stale)%s", fhColor, fhBar, int(cache.FiveHourPct), Reset)
 		} else {
 			fhCountdown := FormatCountdown(cache.FiveHourResetsAt)
-			fiveHourStr = fmt.Sprintf("%s5h:[%s] %d%%%s ↺%s", fhColor, fhBar, int(cache.FiveHourPct), Reset, fhCountdown)
+			fiveHourStr = fmt.Sprintf("%s5h:[%s] %d%%%s ↺ %s", fhColor, fhBar, int(cache.FiveHourPct), Reset, fhCountdown)
 		}
 
-		sdColor := ColorForPercentage(cache.SevenDayPct)
-		sdBar := ProgressBar(cache.SevenDayPct, 10)
-		if cacheStale {
-			sevenDayStr = fmt.Sprintf("%s7d:[%s] %d%%(stale)%s", sdColor, sdBar, int(cache.SevenDayPct), Reset)
-		} else {
-			sdCountdown := FormatCountdown(cache.SevenDayResetsAt)
-			sevenDayStr = fmt.Sprintf("%s7d:[%s] %d%%%s ↺%s", sdColor, sdBar, int(cache.SevenDayPct), Reset, sdCountdown)
+		if data.ShowSevenDay {
+			sdColor := ColorForPercentage(cache.SevenDayPct)
+			sdBar := ProgressBar(cache.SevenDayPct, 10)
+			if cacheStale {
+				sevenDayStr = fmt.Sprintf("%s7d:[%s] %d%%(stale)%s", sdColor, sdBar, int(cache.SevenDayPct), Reset)
+			} else {
+				sdCountdown := FormatCountdown(cache.SevenDayResetsAt)
+				sevenDayStr = fmt.Sprintf("%s7d:[%s] %d%%%s ↺ %s", sdColor, sdBar, int(cache.SevenDayPct), Reset, sdCountdown)
+			}
 		}
 	}
 
-	if fiveHourStr == "" && sevenDayStr == "" {
+	if fiveHourStr == "" {
 		fiveHourStr = "5h:–"
+	}
+	if sevenDayStr == "" && data.ShowSevenDay {
 		sevenDayStr = "7d:–"
 	}
 
 	_ = usingCache
 	_ = cacheAge
 
-	return fmt.Sprintf("%s[%s]%s %s%s%s  CTX:[%s] %d%%  %sin:%s out:%s%s  │  %s  %s",
-		Dim, dir, Reset,
-		Dim, modelName, Reset,
-		ctxColor+ctxBar+Reset, int(ctxPct),
-		Dim, inTokens, outTokens, Reset,
-		fiveHourStr, sevenDayStr,
-	)
+	var parts []string
+
+	if data.ShowDir && dir != "" {
+		parts = append(parts, fmt.Sprintf("%s[%s]%s", Dim, dir, Reset))
+	}
+
+	parts = append(parts, fmt.Sprintf("%s%s%s", Dim, modelName, Reset))
+	parts = append(parts, fmt.Sprintf("CTX:[%s] %d%%", ctxColor+ctxBar+Reset, int(ctxPct)))
+	parts = append(parts, fmt.Sprintf("%sin:%s out:%s%s", Dim, inTokens, outTokens, Reset))
+	parts = append(parts, fiveHourStr)
+
+	if data.ShowSevenDay {
+		parts = append(parts, sevenDayStr)
+	}
+
+	return strings.Join(parts, "  ")
 }
