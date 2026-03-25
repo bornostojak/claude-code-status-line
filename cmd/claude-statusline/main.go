@@ -1,6 +1,7 @@
 package main
 
 import (
+	"claude-statusline/internal/api"
 	"claude-statusline/internal/cache"
 	"claude-statusline/internal/model"
 	"claude-statusline/internal/render"
@@ -8,8 +9,11 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"time"
+	"strings"
 )
+
+var debugMode bool
+var rawStdin string
 
 func readStdin(ch chan<- *model.Input) {
 	data, err := io.ReadAll(os.Stdin)
@@ -18,7 +22,7 @@ func readStdin(ch chan<- *model.Input) {
 		return
 	}
 
-	os.WriteFile("/tmp/claude-session-data.json", data, 0644)
+	rawStdin = string(data)
 
 	var input model.Input
 	if err := json.Unmarshal(data, &input); err != nil {
@@ -33,6 +37,12 @@ func readCache(ch chan<- *model.CacheData) {
 }
 
 func main() {
+	for _, arg := range os.Args {
+		if arg == "--debug" {
+			debugMode = true
+		}
+	}
+
 	stdinCh := make(chan *model.Input, 1)
 	cacheCh := make(chan *model.CacheData, 1)
 
@@ -51,33 +61,27 @@ func main() {
 	renderData.Input = input
 	renderData.Cache = cachedData
 
-	if input.RateLimits != nil {
-		now := time.Now().Unix()
-		newCache := &model.CacheData{
-			CachedAt: now,
-		}
+	apiData, rawAPIResponse := api.FetchUsage()
+	if apiData != nil {
+		go cache.Write(apiData)
+		renderData.Cache = apiData
+	}
 
-		if input.RateLimits.FiveHour != nil {
-			newCache.FiveHourPct = input.RateLimits.FiveHour.UsedPercentage
-			newCache.FiveHourResetsAt = input.RateLimits.FiveHour.ResetsAt
-		} else if cachedData != nil {
-			newCache.FiveHourPct = cachedData.FiveHourPct
-			newCache.FiveHourResetsAt = cachedData.FiveHourResetsAt
-		}
-
-		if input.RateLimits.SevenDay != nil {
-			newCache.SevenDayPct = input.RateLimits.SevenDay.UsedPercentage
-			newCache.SevenDayResetsAt = input.RateLimits.SevenDay.ResetsAt
-		} else if cachedData != nil {
-			newCache.SevenDayPct = cachedData.SevenDayPct
-			newCache.SevenDayResetsAt = cachedData.SevenDayResetsAt
-		}
-
-		go cache.Write(newCache)
-		renderData.Cache = newCache
+	if debugMode {
+		writeDebugFile(rawStdin, rawAPIResponse)
 	}
 
 	fmt.Print(render.StatusLine(&renderData))
 
 	go render.DebugFile(input, renderData.Cache)
+}
+
+func writeDebugFile(stdin, apiResponse string) {
+	var sb strings.Builder
+	sb.WriteString("=== INPUT JSON ===\n")
+	sb.WriteString(stdin)
+	sb.WriteString("\n\n=== API RESPONSE ===\n")
+	sb.WriteString(apiResponse)
+	sb.WriteString("\n")
+	os.WriteFile(".claude-status-line.debug", []byte(sb.String()), 0644)
 }

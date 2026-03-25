@@ -46,24 +46,7 @@ func StatusLine(data *RenderData) string {
 
 	now := time.Now().Unix()
 
-	if input.RateLimits != nil {
-		fh := input.RateLimits.FiveHour
-		sd := input.RateLimits.SevenDay
-
-		if fh != nil {
-			fhColor := ColorForPercentage(fh.UsedPercentage)
-			fhBar := ProgressBar(fh.UsedPercentage, 10)
-			fhCountdown := FormatCountdown(fh.ResetsAt)
-			fiveHourStr = fmt.Sprintf("%s5h:[%s] %d%%%s ↺%s", fhColor, fhBar, int(fh.UsedPercentage), Reset, fhCountdown)
-		}
-
-		if sd != nil {
-			sdColor := ColorForPercentage(sd.UsedPercentage)
-			sdBar := ProgressBar(sd.UsedPercentage, 10)
-			sdCountdown := FormatCountdown(sd.ResetsAt)
-			sevenDayStr = fmt.Sprintf("%s7d:[%s] %d%%%s ↺%s", sdColor, sdBar, int(sd.UsedPercentage), Reset, sdCountdown)
-		}
-	} else if cache != nil {
+	if cache != nil {
 		usingCache = true
 		cacheAge = FormatMinutesAgo(cache.CachedAt)
 		cacheStale = (now - cache.CachedAt) > 6*3600

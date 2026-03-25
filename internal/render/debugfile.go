@@ -32,26 +32,7 @@ func DebugFile(input *model.Input, cache *model.CacheData) {
 	var cacheAge string
 	var cacheStale bool
 
-	if input.RateLimits != nil {
-		fh := input.RateLimits.FiveHour
-		sd := input.RateLimits.SevenDay
-
-		if fh != nil {
-			fhBar := ProgressBar(fh.UsedPercentage, 10)
-			fhCountdown := FormatCountdownLong(fh.ResetsAt)
-			sb.WriteString(fmt.Sprintf("Plan (5-hour)   [%s] %d%%   resets in %s\n", fhBar, int(fh.UsedPercentage), fhCountdown))
-		} else {
-			sb.WriteString("Plan (5-hour)   — no data\n")
-		}
-
-		if sd != nil {
-			sdBar := ProgressBar(sd.UsedPercentage, 10)
-			sdCountdown := FormatCountdownLong(sd.ResetsAt)
-			sb.WriteString(fmt.Sprintf("Plan (7-day)    [%s] %d%%   resets in %s\n", sdBar, int(sd.UsedPercentage), sdCountdown))
-		} else {
-			sb.WriteString("Plan (7-day)    — no data\n")
-		}
-	} else if cache != nil {
+	if cache != nil {
 		usingCache = true
 		cacheAge = FormatMinutesAgo(cache.CachedAt)
 		cacheStale = (nowUnix - cache.CachedAt) > 6*3600
