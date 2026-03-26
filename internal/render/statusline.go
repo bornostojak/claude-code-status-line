@@ -31,7 +31,7 @@ func StatusLine(data *RenderData) string {
 
 	if input.ContextWindow == nil {
 		if data.ShowDir {
-			return fmt.Sprintf("%s[%s]%s %s%s%s — initialising...", Dim, Reset, dir, Reset, Dim, modelName, Reset)
+			return fmt.Sprintf("%s%s%s %s%s%s — initialising...", Dim, Reset, dir, Reset, Dim, modelName, Reset)
 		}
 		return fmt.Sprintf("%s%s%s — initialising...", Dim, modelName, Reset)
 	}
@@ -59,20 +59,20 @@ func StatusLine(data *RenderData) string {
 		fhColor := ColorForPercentage(cache.FiveHourPct)
 		fhBar := ProgressBar(cache.FiveHourPct, 10)
 		if cacheStale {
-			fiveHourStr = fmt.Sprintf("%s5h:[%s] %d%%(stale)%s", fhColor, fhBar, int(cache.FiveHourPct), Reset)
+			fiveHourStr = fmt.Sprintf("%s5h:%s %d%%(stale)%s", fhColor, fhBar, int(cache.FiveHourPct), Reset)
 		} else {
 			fhCountdown := FormatCountdown(cache.FiveHourResetsAt)
-			fiveHourStr = fmt.Sprintf("%s5h:[%s] %d%%%s ↺ %s", fhColor, fhBar, int(cache.FiveHourPct), Reset, fhCountdown)
+			fiveHourStr = fmt.Sprintf("%s5h:%s %d%%%s ↺ %s", fhColor, fhBar, int(cache.FiveHourPct), Reset, fhCountdown)
 		}
 
 		if data.ShowSevenDay {
 			sdColor := ColorForPercentage(cache.SevenDayPct)
 			sdBar := ProgressBar(cache.SevenDayPct, 10)
 			if cacheStale {
-				sevenDayStr = fmt.Sprintf("%s7d:[%s] %d%%(stale)%s", sdColor, sdBar, int(cache.SevenDayPct), Reset)
+				sevenDayStr = fmt.Sprintf("%s7d:%s %d%%(stale)%s", sdColor, sdBar, int(cache.SevenDayPct), Reset)
 			} else {
 				sdCountdown := FormatCountdown(cache.SevenDayResetsAt)
-				sevenDayStr = fmt.Sprintf("%s7d:[%s] %d%%%s ↺ %s", sdColor, sdBar, int(cache.SevenDayPct), Reset, sdCountdown)
+				sevenDayStr = fmt.Sprintf("%s7d:%s %d%%%s ↺ %s", sdColor, sdBar, int(cache.SevenDayPct), Reset, sdCountdown)
 			}
 		}
 	}
@@ -90,11 +90,11 @@ func StatusLine(data *RenderData) string {
 	var parts []string
 
 	if data.ShowDir && dir != "" {
-		parts = append(parts, fmt.Sprintf("%s[%s]%s", Dim, dir, Reset))
+		parts = append(parts, fmt.Sprintf("%s%s%s", Dim, dir, Reset))
 	}
 
 	parts = append(parts, fmt.Sprintf("%s%s%s", Dim, modelName, Reset))
-	parts = append(parts, fmt.Sprintf("CTX:[%s] %d%%", ctxColor+ctxBar+Reset, int(ctxPct)))
+	parts = append(parts, fmt.Sprintf("ctx:%s %d%% | ", ctxColor+ctxBar+Reset, int(ctxPct)))
 	parts = append(parts, fmt.Sprintf("%sin:%s out:%s%s", Dim, inTokens, outTokens, Reset))
 	parts = append(parts, fiveHourStr)
 
