@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"sync"
 )
 
 var debugMode bool
@@ -39,6 +40,7 @@ func readCache(ch chan<- *model.CacheData) {
 }
 
 func main() {
+	var wg sync.WaitGroup
 	for _, arg := range os.Args {
 		if arg == "--debug" {
 			debugMode = true
@@ -71,10 +73,22 @@ func main() {
 	renderData.ShowSevenDay = showSevenDay
 	renderData.ShowDir = showDir
 
-	apiData, rawAPIResponse := api.FetchUsage()
-	if apiData != nil {
-		go cache.Write(apiData)
-		renderData.Cache = apiData
+	var apiData *model.CacheData
+	var rawAPIResponse string
+	if cache.IsStale(cachedData) {
+		apiData, rawAPIResponse = api.FetchUsage()
+		// fmt.Fprintf(os.Stderr, "\n\n%s\n\n%#v\n\n", rawAPIResponse, apiData)
+		if apiData != nil {
+			// fmt.Fprintf(os.Stderr, "\n\n%s\n\n%#v\n\n", rawAPIResponse, apiData)
+			if apiData.IsRateLimited {
+				renderData.Cache = cachedData
+				renderData.Cache.IsRateLimited = true
+			} else {
+				wg.Add(1)
+				renderData.Cache = apiData
+				go cache.Write(apiData, &wg)
+			}
+		}
 	}
 
 	if debugMode {
@@ -84,6 +98,7 @@ func main() {
 	fmt.Print(render.StatusLine(&renderData))
 
 	go render.DebugFile(input, renderData.Cache)
+	wg.Wait()
 }
 
 func writeDebugFile(stdin, apiResponse string) {

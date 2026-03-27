@@ -19,6 +19,11 @@ func StatusLine(data *RenderData) string {
 	input := data.Input
 	cache := data.Cache
 
+	rl := ""
+	if data.Cache.IsRateLimited {
+		rl = "[r/l] "
+	}
+
 	dir := ""
 	if input.Workspace != nil && input.Workspace.CurrentDir != "" {
 		dir = filepath.Base(input.Workspace.CurrentDir)
@@ -59,10 +64,10 @@ func StatusLine(data *RenderData) string {
 		fhColor := ColorForPercentage(cache.FiveHourPct)
 		fhBar := ProgressBar(cache.FiveHourPct, 10)
 		if cacheStale {
-			fiveHourStr = fmt.Sprintf("%s5h:%s %d%%(stale)%s", fhColor, fhBar, int(cache.FiveHourPct), Reset)
+			fiveHourStr = fmt.Sprintf("%s%s5h:%s %d%%(stale)%s", rl, fhColor, fhBar, int(cache.FiveHourPct), Reset)
 		} else {
 			fhCountdown := FormatCountdown(cache.FiveHourResetsAt)
-			fiveHourStr = fmt.Sprintf("%s5h:%s %d%%%s ↺ %s", fhColor, fhBar, int(cache.FiveHourPct), Reset, fhCountdown)
+			fiveHourStr = fmt.Sprintf("%s%s5h:%s %d%%%s ↺ %s", rl, fhColor, fhBar, int(cache.FiveHourPct), Reset, fhCountdown)
 		}
 
 		if data.ShowSevenDay {

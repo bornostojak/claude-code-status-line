@@ -13,6 +13,10 @@ import (
 type UsageResponse struct {
 	FiveHour *RateLimitInfo `json:"five_hour"`
 	SevenDay *RateLimitInfo `json:"seven_day"`
+	Error    *struct {
+		Type    string `json:"type"`
+		Message string `json:"message"`
+	} `json:"error"`
 }
 
 type RateLimitInfo struct {
@@ -80,6 +84,12 @@ func FetchUsage() (*model.CacheData, string) {
 	}
 
 	rawResponse := string(body)
+
+	if resp.StatusCode == 429 {
+		return &model.CacheData{
+			IsRateLimited: true,
+		}, rawResponse
+	}
 
 	if resp.StatusCode != 200 {
 		return nil, rawResponse

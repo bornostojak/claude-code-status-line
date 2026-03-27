@@ -5,14 +5,34 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sync"
+	"time"
 )
+
+const staleSecs = 30
 
 func GetCachePath() string {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(home, ".claude", "statusline-cache.json")
+	return filepath.Join(home, ".claude", ".usage.json")
+}
+
+//	func IsRateLimited(data *model.CacheData) bool {
+//		if data.Error == nil {
+//			return false
+//		}
+//		if data.Error.Type == "rate_limit_error" {
+//			return true
+//		}
+//		return false
+//	}
+func IsStale(data *model.CacheData) bool {
+	if data == nil {
+		return true
+	}
+	return time.Now().Unix()-data.CachedAt > staleSecs
 }
 
 func Read() *model.CacheData {
@@ -34,7 +54,7 @@ func Read() *model.CacheData {
 	return &cache
 }
 
-func Write(cache *model.CacheData) {
+func Write(cache *model.CacheData, wg *sync.WaitGroup) {
 	path := GetCachePath()
 	if path == "" {
 		return
@@ -56,4 +76,5 @@ func Write(cache *model.CacheData) {
 	}
 
 	os.Rename(tmpPath, path)
+	wg.Done()
 }
